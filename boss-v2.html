@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Boss Dashboard</title>
+  <style>
+    body { font-family: Arial; background:#111; color:white; text-align:center; }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; padding:20px; }
+    .card {
+      background:#1e90ff; padding:30px; border-radius:12px;
+      cursor:pointer; transition:0.3s;
+    }
+    .card:hover { transform:scale(1.05); background:#007bff; }
+    button { padding:10px 20px; margin:10px; }
+  </style>
+</head>
+
+<body>
+
+<h2>🚀 Boss Dashboard V2</h2>
+<h3>Total Employees: <span id="count">0</span></h3>
+
+<div class="grid" id="employees"></div>
+
+<button onclick="stopBuzz()">STOP ALL</button>
+
+<h3>Send Message</h3>
+<select id="emp"></select>
+<input id="msg" placeholder="Message">
+<button onclick="sendMsg()">Send</button>
+
+<script>
+let employees = {};
+
+function load() {
+  fetch("/all-tokens")
+    .then(res=>res.json())
+    .then(data=>{
+      employees = data;
+      render();
+    });
+}
+
+function render() {
+  const div = document.getElementById("employees");
+  div.innerHTML = "";
+
+  document.getElementById("count").innerText = Object.keys(employees).length;
+
+  const select = document.getElementById("emp");
+  select.innerHTML = "";
+
+  Object.keys(employees).forEach(name=>{
+    // card
+    const c = document.createElement("div");
+    c.className="card";
+    c.innerHTML = name + "<br><small>🟢 Online</small>";
+    c.onclick = ()=>buzz(name);
+    div.appendChild(c);
+
+    // dropdown
+    const o = document.createElement("option");
+    o.value=name;
+    o.innerText=name;
+    select.appendChild(o);
+  });
+}
+
+function buzz(name){
+  fetch("/call", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ token: employees[name] })
+  });
+}
+
+function stopBuzz(){
+  fetch("/stop", { method:"POST" });
+}
+
+function sendMsg(){
+  const name = document.getElementById("emp").value;
+  const msg = document.getElementById("msg").value;
+
+  fetch("/message", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ token: employees[name], body: msg })
+  });
+}
+
+setInterval(load, 3000);
+load();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Employee Auto Register</h2>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-messaging.js"></script>
+
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const name = urlParams.get("name");
+
+firebase.initializeApp({
+  apiKey: "YOUR_API_KEY",
+  messagingSenderId: "622979887171",
+  projectId: "office-buzz-system",
+  appId: "1:622979887171:web:db15a19000b62f590fa4f6"
+});
+
+const messaging = firebase.messaging();
+
+Notification.requestPermission().then(() => {
+  navigator.serviceWorker.register('firebase-messaging-sw.js')
+    .then(reg => {
+      messaging.useServiceWorker(reg);
+      return messaging.getToken({
+        vapidKey: "YOUR_VAPID_KEY"
+      });
+    })
+    .then(token => {
+      fetch("/save-token", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({ name, token })
+      });
+    });
+});
+</script>
+
+</body>
+</html>
